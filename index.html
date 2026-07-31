@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>☁️ Cloud Gaming — Трансляция + Управление</title>
+    <style>
+        /* ===== ГЛОБАЛЬНЫЕ ===== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #0a0a0f;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ===== КОНТЕЙНЕР ВХОДА ===== */
+        #loginScreen {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 20px;
+            padding: 40px 32px;
+            max-width: 460px;
+            width: 92%;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            position: relative;
+            overflow: hidden;
+        }
+        #loginScreen::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(ellipse at 30% 20%, rgba(124,77,255,0.05), transparent 70%);
+            pointer-events: none;
+        }
+        .logo {
+            font-size: 32px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #7c4dff, #00e5ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 4px;
+            position: relative;
+        }
+        .subtitle {
+            color: rgba(255,255,255,0.4);
+            font-size: 14px;
+            margin-bottom: 24px;
+            position: relative;
+        }
+
+        /* ===== ИНСТРУКЦИЯ ===== */
+        .instructions {
+            background: rgba(255,255,255,0.03);
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin-bottom: 24px;
+            text-align: left;
+            border: 1px solid rgba(255,255,255,0.04);
+            position: relative;
+        }
+        .instructions .title {
+            font-size: 13px;
+            font-weight: 600;
+            color: rgba(255,255,255,0.5);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .instructions .step {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 6px;
+            font-size: 13px;
+            color: rgba(255,255,255,0.6);
+        }
+        .instructions .step:last-child { margin-bottom: 0; }
+        .instructions .step .num {
+            background: rgba(124,77,255,0.15);
+            color: #7c4dff;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        .instructions .step .highlight {
+            color: #7c4dff;
+            font-weight: 600;
+        }
+        .instructions .step .highlight-green {
+            color: #4caf50;
+            font-weight: 600;
+        }
+
+        /* ===== ПОЛЯ ВВОДА ===== */
+        .input-group {
+            position: relative;
+            margin-bottom: 12px;
+        }
+        .input-group input,
+        .input-group select {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.06);
+            background: rgba(255,255,255,0.04);
+            color: #fff;
+            font-size: 15px;
+            transition: 0.2s;
+            appearance: none;
+            -webkit-appearance: none;
+        }
+        .input-group input:focus,
+        .input-group select:focus {
+            outline: none;
+            border-color: #7c4dff;
+            background: rgba(255,255,255,0.06);
+        }
+        .input-group select option {
+            background: #1a1a2a;
+            color: #fff;
+        }
+        .input-group label {
+            display: block;
+            text-align: left;
+            font-size: 12px;
+            color: rgba(255,255,255,0.3);
+            margin-bottom: 4px;
+            letter-spacing: 0.5px;
+        }
+
+        /* ===== КНОПКИ ===== */
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 4px;
+            position: relative;
+        }
+        .btn-group button {
+            flex: 1;
+            min-width: 120px;
+            padding: 14px 20px;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-group button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+        }
+        .btn-group button:active {
+            transform: scale(0.96);
+        }
+        .btn-group button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
+        .btn-host {
+            background: linear-gradient(135deg, #7c4dff, #00e5ff);
+            color: #fff;
+        }
+        .btn-host:hover {
+            box-shadow: 0 8px 30px rgba(124,77,255,0.3);
+        }
+
+        .btn-watch {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            color: #fff;
+        }
+        .btn-watch:hover {
+            background: rgba(255,255,255,0.08);
+            border-color: rgba(255,255,255,0.15);
+        }
+        .btn-watch.active {
+            background: rgba(76,175,80,0.15);
+            border-color: #4caf50;
+        }
+        .btn-danger {
+            background: rgba(244,67,54,0.15);
+            border: 1px solid rgba(244,67,54,0.2);
+            color: #f44336;
+        }
+        .btn-danger:hover {
+            background: rgba(244,67,54,0.25);
+        }
+
+        /* ===== СТАТУС ===== */
+        #status {
+            margin-top: 16px;
+            font-size: 13px;
+            color: rgba(255,255,255,0.3);
+            min-height: 20px;
+            position: relative;
+        }
+        #status .green { color: #4caf50; }
+        #status .red { color: #f44336; }
+        #status .yellow { color: #ff9800; }
+        #status .purple { color: #7c4dff; }
+        #status .blue { color: #00e5ff; }
+
+        /* ===== ВИДЕО-ЭКРАН ===== */
+        #video-container {
+            display: none;
+            width: 100vw;
+            height: 100vh;
+            background: #000;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 100;
+        }
+        #video-container video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background: #0a0a0f;
+        }
+
+        /* ===== КНОПКА НАЗАД ===== */
+        .back-btn {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.6);
+            border: 1px solid rgba(255,255,255,0.06);
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 13px;
+            z-index: 101;
+            backdrop-filter: blur(8px);
+            transition: 0.2s;
+        }
+        .back-btn:hover {
+            background: rgba(255,255,255,0.08);
+        }
+
+        /* ===== ГЕЙМПАД ===== */
+        #controls-hint {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.6);
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 12px;
+            color: rgba(255,255,255,0.4);
+            z-index: 101;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255,255,255,0.04);
+            display: none;
+        }
+        #controls-hint.show { display: block; }
+
+        .gp-toggle {
+            position: fixed;
+            bottom: 100px;
+            right: 24px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.08);
+            background: rgba(0,0,0,0.6);
+            color: #fff;
+            font-size: 24px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 101;
+            backdrop-filter: blur(8px);
+            touch-action: manipulation;
+            user-select: none;
+            transition: 0.2s;
+        }
+        .gp-toggle.show { display: flex; }
+        .gp-toggle:active {
+            transform: scale(0.9);
+            border-color: #7c4dff;
+        }
+
+        #gamepad-panel {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(10,10,15,0.97);
+            border-top: 1px solid rgba(255,255,255,0.06);
+            padding: 12px 14px 20px;
+            z-index: 102;
+            display: none;
+            backdrop-filter: blur(12px);
+            touch-action: none;
+            max-height: 50vh;
+            overflow-y: auto;
+        }
+        #gamepad-panel.show { display: block; }
+
+        .gp-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .gp-row:last-child { margin-bottom: 0; }
+
+        .gp-btn-pad {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.06);
+            background: rgba(255,255,255,0.02);
+            color: #fff;
+            font-size: 14px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: all 0.06s ease;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            user-select: none;
+            -webkit-touch-callout: none;
+        }
+        .gp-btn-pad:active,
+        .gp-btn-pad.pressed {
+            transform: scale(0.88);
+            border-color: #7c4dff;
+            background: rgba(124,77,255,0.2);
+        }
+        .gp-btn-pad.action-a { border-color: #4caf50; color: #4caf50; }
+        .gp-btn-pad.action-b { border-color: #f44336; color: #f44336; }
+        .gp-btn-pad.action-x { border-color: #2196f3; color: #2196f3; }
+        .gp-btn-pad.action-y { border-color: #ff9800; color: #ff9800; }
+        .gp-btn-pad.dpad { width: 40px; height: 40px; font-size: 16px; }
+        .gp-btn-pad.special { width: 38px; height: 38px; font-size: 11px; }
+
+        .gp-buttons {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .gp-extras {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            margin-top: 4px;
+            flex-wrap: wrap;
+        }
+        .joystick-area {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .joystick {
+            position: relative;
+            width: 80px;
+            height: 80px;
+            background: radial-gradient(circle, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
+            border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.04);
+            touch-action: none;
+            flex-shrink: 0;
+        }
+        .joystick .stick {
+            position: absolute;
+            width: 32px;
+            height: 32px;
+            background: radial-gradient(circle, rgba(124,77,255,0.5), rgba(124,77,255,0.1));
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            border: 2px solid rgba(124,77,255,0.15);
+            pointer-events: none;
+            transition: none;
+        }
+        .joystick .stick.active {
+            border-color: #7c4dff;
+            box-shadow: 0 0 20px rgba(124,77,255,0.15);
+        }
+        .close-panel {
+            position: absolute;
+            top: 8px;
+            right: 14px;
+            background: none;
+            border: none;
+            color: rgba(255,255,255,0.2);
+            font-size: 22px;
+            cursor: pointer;
+        }
+
+        /* ===== УПРАВЛЕНИЕ МЫШЬЮ ===== */
+        #mouse-controls {
+            display: none;
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.7);
+            padding: 8px 14px;
+            border-radius: 16px;
+            gap: 4px;
+            flex-wrap: wrap;
+            justify-content: center;
+            z-index: 101;
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255,255,255,0.04);
+            max-width: 95%;
+        }
+        #mouse-controls.show { display: flex; }
+        #mouse-controls .mc-btn {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.04);
+            color: rgba(255,255,255,0.6);
+            padding: 4px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 11px;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        #mouse-controls .mc-btn:hover {
+            background: rgba(255,255,255,0.08);
+        }
+        #mouse-controls .mc-btn.active {
+            background: rgba(124,77,255,0.2);
+            border-color: #7c4dff;
+            color: #fff;
+        }
+
+        /* ===== АДАПТИВ ===== */
+        @media (max-width: 600px) {
+            #loginScreen { padding: 28px 20px; }
+            .logo { font-size: 26px; }
+            .btn-group button { font-size: 13px; padding: 12px 16px; min-width: 100px; }
+            .joystick { width: 64px; height: 64px; }
+            .joystick .stick { width: 28px; height: 28px; }
+            .gp-btn-pad { width: 40px; height: 40px; font-size: 12px; }
+            .gp-btn-pad.dpad { width: 34px; height: 34px; font-size: 14px; }
+            .gp-btn-pad.special { width: 32px; height: 32px; font-size: 10px; }
+            .instructions .step { font-size: 12px; }
+            #mouse-controls { bottom: 70px; padding: 6px 10px; }
+            #mouse-controls .mc-btn { font-size: 10px; padding: 3px 8px; }
+            .gp-toggle { width: 48px; height: 48px; font-size: 20px; right: 16px; bottom: 80px; }
+        }
+        @media (max-width: 400px) {
+            .joystick { width: 54px; height: 54px; }
+            .joystick .stick { width: 22px; height: 22px; }
+            .gp-btn-pad { width: 34px; height: 34px; font-size: 10px; }
+            .gp-btn-pad.dpad { width: 28px; height: 28px; font-size: 12px; }
+            .btn-group { flex-direction: column; }
+            .btn-group button { min-width: auto; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============================================================
+         ЭКРАН ВХОДА
+    ============================================================ -->
+    <div id="loginScreen">
+        <div class="logo">☁️ Cloud Gaming</div>
+        <div class="subtitle">Трансляция экрана + удалённое управление</div>
+
+        <!-- ИНСТРУКЦИЯ -->
+        <div class="instructions">
+            <div class="title">📖 Как это работает</div>
+            <div class="step">
+                <span class="num">1</span>
+                <span><span class="highlight">Транслируй</span> — нажми «Транслировать», выбери <span class="highlight-green">игру или экран</span></span>
+            </div>
+            <div class="step">
+                <span class="num">2</span>
+                <span><span class="highlight">Подключись</span> — введи имя комнаты и нажми «Подключиться» на любом устройстве</span>
+            </div>
+            <div class="step">
+                <span class="num">3</span>
+                <span>🎮 <span class="highlight">Управляй</span> с телефона — геймпад, мышь, клавиатура</span>
+            </div>
+        </div>
+
+        <!-- ПОЛЯ -->
+        <div class="input-group">
+            <label>🏷️ Название комнаты</label>
+            <input type="text" id="roomInput" placeholder="Например: game123" value="game123" />
+        </div>
+
+        <div class="input-group">
+            <label>🎮 Что транслировать?</label>
+            <select id="streamType">
+                <option value="screen">🖥️ Весь экран</option>
+                <option value="game">🎮 Только игру (окно)</option>
+                <option value="window">📂 Конкретное окно</option>
+                <option value="browser">🌐 Вкладка браузера</option>
+            </select>
+        </div>
+
+        <!-- КНОПКИ -->
+        <div class="btn-group">
+            <button class="btn-host" id="btnHost">📡 Транслировать</button>
+            <button class="btn-watch" id="btnWatch">👀 Подключиться</button>
+        </div>
+
+        <div id="status">Введите название комнаты</div>
+    </div>
+
+    <!-- ============================================================
+         ВИДЕО-ЭКРАН
+    ============================================================ -->
+    <div id="video-container">
+        <button class="back-btn" id="backBtn">← Назад</button>
+        <video id="remoteVideo" autoplay playsinline></video>
+        <div id="controls-hint">🎮 Нажми на кнопку справа для геймпада</div>
+        <div class="gp-toggle" id="gamepadToggle">🎮</div>
+    </div>
+
+    <!-- ============================================================
+         УПРАВЛЕНИЕ МЫШЬЮ
+    ============================================================ -->
+    <div id="mouse-controls">
+        <button class="mc-btn active" id="mcMove">🖱️ Движение</button>
+        <button class="mc-btn" id="mcLeft">◀ ЛКМ</button>
+        <button class="mc-btn" id="mcRight">ПКМ ▶</button>
+        <button class="mc-btn" id="mcMiddle">● СКМ</button>
+        <button class="mc-btn" id="mcScrollUp">▲ Вверх</button>
+        <button class="mc-btn" id="mcScrollDown">▼ Вниз</button>
+    </div>
+
+    <!-- ============================================================
+         ГЕЙМПАД
+    ============================================================ -->
+    <div id="gamepadPanel">
+        <button class="close-panel" id="closeGamepad">✕</button>
+        <div class="gp-row">
+            <div class="joystick-area">
+                <div class="joystick" id="joyLeft">
+                    <div class="stick" id="stickLeft"></div>
+                </div>
+                <div class="joystick" id="joyRight">
+                    <div class="stick" id="stickRight"></div>
+                </div>
+            </div>
+            <div class="gp-buttons">
+                <div class="gp-btn-pad action-y" data-key="y">Y</div>
+                <div class="gp-btn-pad action-x" data-key="x">X</div>
+                <div class="gp-btn-pad action-b" data-key="b">B</div>
+                <div class="gp-btn-pad action-a" data-key="a">A</div>
+            </div>
+        </div>
+        <div class="gp-row">
+            <div class="gp-buttons" style="gap:3px;">
+                <div class="gp-btn-pad dpad" data-key="up">▲</div>
+                <div class="gp-btn-pad dpad" data-key="left">◀</div>
+                <div class="gp-btn-pad dpad" data-key="down">▼</div>
+                <div class="gp-btn-pad dpad" data-key="right">▶</div>
+            </div>
+            <div class="gp-buttons">
+                <div class="gp-btn-pad special" data-key="start">⏯</div>
+                <div class="gp-btn-pad special" data-key="select">⏹</div>
+                <div class="gp-btn-pad special" data-key="l1">L1</div>
+                <div class="gp-btn-pad special" data-key="r1">R1</div>
+            </div>
+        </div>
+        <div class="gp-extras">
+            <div class="gp-btn-pad special" data-key="l2">L2</div>
+            <div class="gp-btn-pad special" data-key="r2">R2</div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- FIREBASE -->
+    <!-- ============================================================ -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
+    <script>
+        // ============================================================
+        // 1. КОНФИГ FIREBASE
+        // ============================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyDaj_BuyHGH6Zhl7dPc7p7uO9EWwFlnKMk",
+            authDomain: "cloud-game-7e501.firebaseapp.com",
+            databaseURL: "https://cloud-game-7e501-default-rtdb.firebaseio.com",
+            projectId: "cloud-game-7e501",
+            storageBucket: "cloud-game-7e501.firebasestorage.app",
+            messagingSenderId: "711810052648",
+            appId: "1:711810052648:web:9d3eb77037b488007c7b1d"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // ============================================================
+        // 2. ЭЛЕМЕНТЫ
+        // ============================================================
+        const loginScreen = document.getElementById('loginScreen');
+        const videoContainer = document.getElementById('video-container');
+        const roomInput = document.getElementById('roomInput');
+        const streamType = document.getElementById('streamType');
+        const btnHost = document.getElementById('btnHost');
+        const btnWatch = document.getElementById('btnWatch');
+        const statusEl = document.getElementById('status');
+        const remoteVideo = document.getElementById('remoteVideo');
+        const backBtn = document.getElementById('backBtn');
+        const controlsHint = document.getElementById('controls-hint');
+        const gamepadToggle = document.getElementById('gamepadToggle');
+        const gamepadPanel = document.getElementById('gamepadPanel');
+        const closeGamepad = document.getElementById('closeGamepad');
+        const mouseControls = document.getElementById('mouse-controls');
+
+        let roomId = '';
+        let localStream = null;
+        let peerConnection = null;
+        let isHost = false;
+        let isConnected = false;
+        let roomRef = null;
+        let dataChannel = null;
+
+        // ============================================================
+        // 3. ВСПОМОГАТЕЛЬНЫЕ
+        // ============================================================
+        function setStatus(text, color = '') {
+            statusEl.textContent = text;
+            statusEl.className = color;
+        }
+
+        function showVideo(show) {
+            loginScreen.style.display = show ? 'none' : 'block';
+            videoContainer.style.display = show ? 'block' : 'none';
+            if (show) {
+                controlsHint.classList.add('show');
+                gamepadToggle.classList.add('show');
+                mouseControls.classList.add('show');
+            } else {
+                controlsHint.classList.remove('show');
+                gamepadToggle.classList.remove('show');
+                mouseControls.classList.remove('show');
+                gamepadPanel.classList.remove('show');
+            }
+        }
+
+        function sendCommand(cmd, data) {
+            if (!isConnected || isHost) return;
+            try {
+                const msg = JSON.stringify({ cmd, data });
+                if (dataChannel && dataChannel.readyState === 'open') {
+                    dataChannel.send(msg);
+                } else if (peerConnection && peerConnection.dataChannel && peerConnection.dataChannel.readyState === 'open') {
+                    peerConnection.dataChannel.send(msg);
+                }
+                console.log(`📤 [${cmd}]`, data);
+            } catch(e) {
+                console.warn('Ошибка отправки:', e);
+            }
+        }
+
+        // ============================================================
+        // 4. ХОСТ — ТРАНСЛЯЦИЯ
+        // ============================================================
+        async function startHosting() {
+            roomId = roomInput.value.trim();
+            if (!roomId) {
+                setStatus('⚠️ Введите название комнаты!', 'red');
+                return;
+            }
+
+            btnHost.disabled = true;
+            btnHost.textContent = '⏳ Запуск...';
+            setStatus('Запрос доступа к экрану...', 'yellow');
+
+            try {
+                // Выбор источника
+                const constraints = {
+                    video: {
+                        cursor: 'always',
+                        displaySurface: streamType.value === 'game' ? 'monitor' : undefined
+                    },
+                    audio: true
+                };
+
+                if (streamType.value === 'window') {
+                    // @ts-ignore
+                    constraints.video.displaySurface = 'window';
+                } else if (streamType.value === 'browser') {
+                    // @ts-ignore
+                    constraints.video.displaySurface = 'browser';
+                }
+
+                localStream = await navigator.mediaDevices.getDisplayMedia(constraints);
+
+                localStream.getVideoTracks()[0].onended = () => {
+                    disconnect();
+                    setStatus('Трансляция остановлена', 'red');
+                };
+
+                // Создаём комнату
+                roomRef = db.ref('rooms/' + roomId);
+                await roomRef.set({
+                    type: 'waiting',
+                    streamType: streamType.value,
+                    createdAt: firebase.database.ServerValue.TIMESTAMP
+                });
+
+                const configuration = {
+                    iceServers: [
+                        { urls: 'stun:stun1.l.google.com:19302' },
+                        { urls: 'stun:stun2.l.google.com:19302' },
+                        { urls: 'stun:stun3.l.google.com:19302' }
+                    ]
+                };
+
+                peerConnection = new RTCPeerConnection(configuration);
+                remoteVideo.srcObject = localStream;
+                localStream.getTracks().forEach(track => {
+                    peerConnection.addTrack(track, localStream);
+                });
+
+                // Data-канал
+                dataChannel = peerConnection.createDataChannel('control');
+                dataChannel.onopen = () => console.log('🔗 Data-канал открыт (хост)');
+                dataChannel.onmessage = (event) => {
+                    try {
+                        const msg = JSON.parse(event.data);
+                        console.log('📩 Команда от клиента:', msg);
+                        // Здесь можно обрабатывать команды на ПК
+                        // Для реального управления нужен агент на ПК
+                    } catch(e) {}
+                };
+
+                peerConnection.onicecandidate = (event) => {
+                    if (event.candidate) {
+                        roomRef.update({ candidate: event.candidate.toJSON() });
+                    }
+                };
+
+                const offer = await peerConnection.createOffer();
+                await peerConnection.setLocalDescription(offer);
+
+                await roomRef.update({
+                    type: 'offer',
+                    sdp: offer.sdp
+                });
+
+                setStatus('📡 Трансляция запущена! Ожидаем подключения...', 'purple');
+                btnHost.textContent = '📡 Транслирую...';
+                isHost = true;
+                isConnected = true;
+                showVideo(true);
+
+                // Слушаем ответ зрителя
+                roomRef.on('value', async (snapshot) => {
+                    const data = snapshot.val();
+                    if (!data) return;
+                    if (data.type === 'answer' && data.sdp) {
+                        const answer = new RTCSessionDescription({
+                            type: 'answer',
+                            sdp: data.sdp
+                        });
+                        await peerConnection.setRemoteDescription(answer);
+                        setStatus('✅ Подключено! Кто-то управляет твоим ПК', 'green');
+                    }
+                    if (data.candidate && peerConnection) {
+                        try {
+                            await peerConnection.addIceCandidate(
+                                new RTCIceCandidate(data.candidate)
+                            );
+                        } catch(e) {}
+                    }
+                });
+
+            } catch(err) {
+                console.error('Ошибка:', err);
+                setStatus('❌ Ошибка доступа к экрану', 'red');
+                btnHost.disabled = false;
+                btnHost.textContent = '📡 Транслировать';
+                if (roomRef) roomRef.remove();
+            }
+        }
+
+        // ============================================================
+        // 5. ЗРИТЕЛЬ — ПОДКЛЮЧЕНИЕ
+        // ============================================================
+        async function startWatching() {
+            roomId = roomInput.value.trim();
+            if (!roomId) {
+                setStatus('⚠️ Введите название комнаты!', 'red');
+                return;
+            }
+
+            btnWatch.disabled = true;
+            btnWatch.textContent = '⏳ Подключение...';
+            setStatus('Поиск комнаты...', 'yellow');
+
+            roomRef = db.ref('rooms/' + roomId);
+            const snapshot = await roomRef.once('value');
+
+            if (!snapshot.exists()) {
+                setStatus('❌ Комната не найдена! Сначала запусти трансляцию.', 'red');
+                btnWatch.disabled = false;
+                btnWatch.textContent = '👀 Подключиться';
+                return;
+            }
+
+            try {
+                const configuration = {
+                    iceServers: [
+                        { urls: 'stun:stun1.l.google.com:19302' },
+                        { urls: 'stun:stun2.l.google.com:19302' },
+                        { urls: 'stun:stun3.l.google.com:19302' }
+                    ]
+                };
+
+                peerConnection = new RTCPeerConnection(configuration);
+
+                // Принимаем видео
+                peerConnection.ontrack = (event) => {
+                    remoteVideo.srcObject = event.streams[0];
+                    showVideo(true);
+                    setStatus('✅ Подключено к трансляции!', 'green');
+                    btnWatch.textContent = '👀 Смотрю';
+                    isConnected = true;
+                };
+
+                // Data-канал
+                peerConnection.ondatachannel = (event) => {
+                    dataChannel = event.channel;
+                    dataChannel.onopen = () => console.log('🔗 Data-канал открыт (клиент)');
+                    dataChannel.onmessage = (event) => {
+                        try {
+                            const msg = JSON.parse(event.data);
+                            console.log('📩 От хоста:', msg);
+                        } catch(e) {}
+                    };
+                };
+
+                peerConnection.onicecandidate = (event) => {
+                    if (event.candidate) {
+                        roomRef.update({ candidate: event.candidate.toJSON() });
+                    }
+                };
+
+                // Читаем оффер хоста
+                roomRef.on('value', async (snapshot) => {
+                    const data = snapshot.val();
+                    if (!data) return;
+                    if (data.type === 'offer' && data.sdp) {
+                        const offer = new RTCSessionDescription({
+                            type: 'offer',
+                            sdp: data.sdp
+                        });
+                        await peerConnection.setRemoteDescription(offer);
+
+                        const answer = await peerConnection.createAnswer();
+                        await peerConnection.setLocalDescription(answer);
+
+                        await roomRef.update({
+                            type: 'answer',
+                            sdp: answer.sdp
+                        });
+                        setStatus('Подключение...', 'yellow');
+                    }
+                    if (data.candidate && peerConnection) {
+                        try {
+                            await peerConnection.addIceCandidate(
+                                new RTCIceCandidate(data.candidate)
+                            );
+                        } catch(e) {}
+                    }
+                });
+
+                setStatus('Подключение к хосту...', 'yellow');
+
+            } catch(err) {
+                console.error('Ошибка:', err);
+                setStatus('❌ Ошибка подключения', 'red');
+                btnWatch.disabled = false;
+                btnWatch.textContent = '👀 Подключиться';
+            }
+        }
+
+        // ============================================================
+        // 6. ОТКЛЮЧЕНИЕ
+        // ============================================================
+        function disconnect() {
+            if (peerConnection) {
+                peerConnection.close();
+                peerConnection = null;
+            }
+            if (localStream) {
+                localStream.getTracks().forEach(t => t.stop());
+                localStream = null;
+            }
+            if (roomRef) {
+                roomRef.remove();
+                roomRef = null;
+            }
+            dataChannel = null;
+            isConnected = false;
+            isHost = false;
+            remoteVideo.srcObject = null;
+            showVideo(false);
+            setStatus('Отключено', '');
+            btnHost.disabled = false;
+            btnHost.textContent = '📡 Транслировать';
+            btnWatch.disabled = false;
+            btnWatch.textContent = '👀 Подключиться';
+            gamepadPanel.classList.remove('show');
+        }
+
+        // ============================================================
+        // 7. КНОПКИ
+        // ============================================================
+        btnHost.addEventListener('click', startHosting);
+        btnWatch.addEventListener('click', startWatching);
+        backBtn.addEventListener('click', disconnect);
+
+        roomInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                if (!btnHost.disabled) btnHost.click();
+            }
+        });
+
+        // ============================================================
+        // 8. ГЕЙМПАД
+        // ============================================================
+        gamepadToggle.addEventListener('click', () => {
+            gamepadPanel.classList.toggle('show');
+        });
+        closeGamepad.addEventListener('click', () => {
+            gamepadPanel.classList.remove('show');
+        });
+
+        document.querySelectorAll('.gp-btn-pad').forEach(btn => {
+            const press = (e) => {
+                e.preventDefault();
+                const key = btn.dataset.key;
+                if (key && !btn.classList.contains('pressed')) {
+                    btn.classList.add('pressed');
+                    sendCommand('gamepad', { key, state: 'press' });
+                    if (navigator.vibrate) navigator.vibrate(8);
+                }
+            };
+            const release = (e) => {
+                e.preventDefault();
+                const key = btn.dataset.key;
+                if (key && btn.classList.contains('pressed')) {
+                    btn.classList.remove('pressed');
+                    sendCommand('gamepad', { key, state: 'release' });
+                }
+            };
+            btn.addEventListener('mousedown', press);
+            btn.addEventListener('mouseup', release);
+            btn.addEventListener('mouseleave', release);
+            btn.addEventListener('touchstart', press, { passive: false });
+            btn.addEventListener('touchend', release, { passive: false });
+            btn.addEventListener('touchcancel', release, { passive: false });
+        });
+
+        // ============================================================
+        // 9. ДЖОЙСТИКИ
+        // ============================================================
+        function setupJoystick(containerId, stickId, name) {
+            const container = document.getElementById(containerId);
+            const stick = document.getElementById(stickId);
+            if (!container || !stick) return;
+
+            const radius = container.offsetWidth / 2 - 16;
+            let active = false;
+
+            function update(clientX, clientY) {
+                const rect = container.getBoundingClientRect();
+                const cx = rect.left + rect.width / 2;
+                const cy = rect.top + rect.height / 2;
+                let dx = clientX - cx;
+                let dy = clientY - cy;
+                const dist = Math.sqrt(dx*dx + dy*dy);
+                const maxDist = radius;
+                if (dist > maxDist) {
+                    dx = (dx / dist) * maxDist;
+                    dy = (dy / dist) * maxDist;
+                }
+                const normX = dx / maxDist;
+                const normY = dy / maxDist;
+                stick.style.transform = `translate(${-50 + (normX * 50)}%, ${-50 + (normY * 50)}%)`;
+                if (Math.abs(normX) > 0.05 || Math.abs(normY) > 0.05) {
+                    stick.classList.add('active');
+                    sendCommand('joystick', { name, x: normX.toFixed(2), y: normY.toFixed(2) });
+                } else {
+                    stick.classList.remove('active');
+                    sendCommand('joystick', { name, x: '0', y: '0' });
+                }
+            }
+
+            function reset() {
+                active = false;
+                stick.style.transform = 'translate(-50%, -50%)';
+                stick.classList.remove('active');
+                sendCommand('joystick', { name, x: '0', y: '0' });
+            }
+
+            container.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                const touch = e.touches[0];
+                if (touch) { active = true; update(touch.clientX, touch.clientY); }
+            }, { passive: false });
+
+            container.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                if (active) {
+                    const touch = e.touches[0];
+                    if (touch) update(touch.clientX, touch.clientY);
+                }
+            }, { passive: false });
+
+            container.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                reset();
+            }, { passive: false });
+
+            container.addEventListener('touchcancel', (e) => {
+                e.preventDefault();
+                reset();
+            }, { passive: false });
+
+            let mouseDown = false;
+            container.addEventListener('mousedown', (e) => {
+                mouseDown = true;
+                update(e.clientX, e.clientY);
+            });
+            container.addEventListener('mousemove', (e) => {
+                if (mouseDown) update(e.clientX, e.clientY);
+            });
+            container.addEventListener('mouseup', () => {
+                mouseDown = false;
+                reset();
+            });
+            container.addEventListener('mouseleave', () => {
+                if (mouseDown) { mouseDown = false; reset(); }
+            });
+        }
+
+        setupJoystick('joyLeft', 'stickLeft', 'left');
+        setupJoystick('joyRight', 'stickRight', 'right');
+
+        // ============================================================
+        // 10. МЫШЬ
+        // ============================================================
+        let mouseMode = 'move';
+        document.getElementById('mcMove').addEventListener('click', function() {
+            mouseMode = 'move';
+            document.querySelectorAll('#mouse-controls .mc-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+        });
+        document.getElementById('mcLeft').addEventListener('click', function() {
+            mouseMode = 'left';
+            document.querySelectorAll('#mouse-controls .mc-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            sendCommand('mouse', { button: 'left', state: 'click' });
+        });
+        document.getElementById('mcRight').addEventListener('click', function() {
+            mouseMode = 'right';
+            document.querySelectorAll('#mouse-controls .mc-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            sendCommand('mouse', { button: 'right', state: 'click' });
+        });
+        document.getElementById('mcMiddle').addEventListener('click', function() {
+            mouseMode = 'middle';
+            document.querySelectorAll('#mouse-controls .mc-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            sendCommand('mouse', { button: 'middle', state: 'click' });
+        });
+        document.getElementById('mcScrollUp').addEventListener('click', () => {
+            sendCommand('mouse', { button: 'scroll', direction: 'up' });
+        });
+        document.getElementById('mcScrollDown').addEventListener('click', () => {
+            sendCommand('mouse', { button: 'scroll', direction: 'down' });
+        });
+
+        // Клик по видео для движения мыши
+        remoteVideo.addEventListener('click', (e) => {
+            if (mouseMode === 'move' && isConnected && !isHost) {
+                const rect = remoteVideo.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / rect.width * 1920).toFixed(0);
+                const y = ((e.clientY - rect.top) / rect.height * 1080).toFixed(0);
+                sendCommand('mouse', { button: 'move', x, y });
+            }
+        });
+
+        // ============================================================
+        // 11. ЗАПУСК
+        // ============================================================
+        setStatus('Введите название комнаты');
+        console.log('☁️ Cloud Gaming запущен!');
+        console.log('📖 Инструкция:');
+        console.log('  1. Хост: нажми "Транслировать" и выбери экран/игру');
+        console.log('  2. Зритель: введи то же имя и нажми "Подключиться"');
+        console.log('  3. Управляй через геймпад, мышь, клавиатуру');
+    </script>
+</body>
+</html>
